@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Hız Tutkunu - Deity Edition</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Orbitron:wght@400;900&display=swap');
+        
+        body { margin: 0; overflow: hidden; background: #1a1a1a; font-family: 'Orbitron', sans-serif; touch-action: none; }
+        canvas { display: block; margin: 0 auto; background: #333; border-left: 5px solid #222; border-right: 5px solid #222; }
+        
+        #ui { position: absolute; top: 20px; left: 50%; transform: translateX(-50%); color: white; font-size: 20px; z-index: 10; display: none; justify-content: center; gap: 30px; width: 100%; text-shadow: 2px 2px 4px rgba(0,0,0,0.8); }
+        
+        .screen { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0, 0, 0, 0.4); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px); color: white; padding: 30px; text-align: center; border-radius: 30px; z-index: 20; min-width: 320px; border: 1px solid rgba(255, 215, 0, 0.3); box-shadow: 0 0 50px rgba(0,0,0,0.5); max-height: 85vh; overflow-y: auto; }
+        
+        h1 { margin-top: 0; font-family: 'Black Ops One', cursive; font-size: 42px; color: #FFD700; text-shadow: 3px 3px 0px #000; letter-spacing: -1px; margin-bottom: 10px; }
+        
+        button { padding: 15px 30px; cursor: pointer; font-size: 18px; margin: 10px; background: #FFD700; border: none; border-radius: 12px; font-weight: 900; transition: 0.2s; color: #000; text-transform: uppercase; box-shadow: 0 5px 0 #b8860b; font-family: 'Orbitron', sans-serif; width: 85%; }
+        button:hover:not(:disabled) { background: #ffea70; transform: translateY(-2px); box-shadow: 0 7px 0 #b8860b; }
+        button:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 2px 0 #b8860b; }
+        button:disabled { background: #555; box-shadow: 0 5px 0 #222; color: #888; cursor: not-allowed; }
+        button.secondary { background: rgba(255,255,255,0.1); color: white; box-shadow: 0 5px 0 #222; border: 1px solid rgba(255,255,255,0.2); }
+        
+        .garage-tabs { display: flex; justify-content: center; gap: 5px; margin-bottom: 20px; }
+        .tab-btn { padding: 10px; width: 32%; font-size: 11px; margin: 0; background: rgba(255,255,255,0.1); color: white; box-shadow: none; border: 1px solid #FFD700; }
+        .tab-btn.active { background: #FFD700; color: #000; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        #credits-screen { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: black; display: none; flex-direction: column; 
+            justify-content: center; align-items: center; z-index: 1000; 
+            border-radius: 0; border: none; transform: translate(0,0);
+            animation: fadeBlack 0.8s forwards;
+        }
+        .credit-name { 
+            font-family: 'Black Ops One', cursive; font-size: 45px; color: #FFD700; 
+            margin: 10px 0; text-shadow: 0 0 20px rgba(255, 215, 0, 0.5); opacity: 0;
+            animation: textReveal 1s forwards 0.8s;
+        }
+        .credit-and { font-size: 28px; color: white; opacity: 0; animation: textReveal 1s forwards 1.2s; }
+        .close-credits { 
+            position: absolute; top: 30px; right: 30px; background: none; 
+            border: 2px solid #FFD700; color: #FFD700; width: auto; height: 50px; 
+            border-radius: 50%; font-size: 24px; cursor: pointer; opacity: 0;
+            animation: buttonFade 0.5s forwards 2.2s; box-shadow: none;
+        }
+
+        @keyframes fadeBlack { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes textReveal { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes buttonFade { from { opacity: 0; } to { opacity: 1; } }
+
+        .settings-box { background: rgba(255,255,255,0.1); padding: 15px; border-radius: 15px; margin: 10px 0; text-align: left; }
+        input[type=range] { width: 100%; cursor: pointer; accent-color: #FFD700; }
+        input[type=text] { background: rgba(255,255,255,0.1); border: 1px solid #FFD700; color: white; padding: 10px; border-radius: 8px; width: calc(100% - 22px); font-family: 'Orbitron', sans-serif; text-transform: uppercase; }
+        
+        #nitro-btn { position: absolute; right: 20px; top: 40%; transform: translateY(-50%); width: 80px; height: 80px; border-radius: 50%; background: radial-gradient(circle, #00d4ff, #0056b3); border: 4px solid white; color: white; font-weight: bold; display: none; z-index: 100; box-shadow: 0 0 20px rgba(0,212,255,0.6); }
+        #magnet-btn { position: absolute; right: 20px; top: 60%; transform: translateY(-50%); width: 80px; height: 80px; border-radius: 50%; background: radial-gradient(circle, #ff4d4d, #8b0000); border: 4px solid white; color: white; font-weight: bold; display: none; z-index: 100; box-shadow: 0 0 20px rgba(255,77,77,0.6); }
+        #autopilot-btn { position: absolute; left: 20px; top: 50%; transform: translateY(-50%); width: 80px; height: 80px; border-radius: 50%; background: radial-gradient(circle, #4CAF50, #1b5e20); border: 4px solid white; color: white; font-weight: bold; display: none; z-index: 100; box-shadow: 0 0 20px rgba(76,175,80,0.6); }
+
+        .timer-container { position: absolute; bottom: 40px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 5px; z-index: 15; align-items: center; }
+        .timer-ui { background: rgba(0, 0, 0, 0.6); border: 2px solid #fff; padding: 5px 15px; border-radius: 50px; color: #fff; font-weight: 900; font-size: 16px; display: none; backdrop-filter: blur(5px); min-width: 120px; text-align: center; }
+        #nitro-timer-ui { border-color: #00d4ff; color: #00d4ff; }
+        #magnet-timer-ui { border-color: #ff4d4d; color: #ff4d4d; }
+        #auto-timer-ui { border-color: #4CAF50; color: #4CAF50; }
+
+        #start-screen, #game-over, #settings-menu, #garage-menu { display: none; }
+        #start-screen { display: block; }
+        .stat-val { color: #FFD700; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="start-screen" class="screen">
+        <p style="text-transform: uppercase; letter-spacing: 5px; color: #FFD700; margin-bottom: 5px;">Deity Edition</p>
+        <h1>HIZ TUTKUNU</h1>
+        <div style="font-size: 14px; opacity: 0.8;">GARAJINIZDAKİ PARA</div>
+        <div style="font-size: 26px; color: #FFD700; font-weight: 900; margin-bottom: 15px;"><span class="totalWalletDisplay">0</span> 💵</div>
+        <button onclick="startGame()">GAZLA!</button> <br>
+        <button class="secondary" onclick="toggleGarage(true)">GARAJ</button> <br>
+        <button class="secondary" onclick="toggleSettings(true)">AYARLAR</button> <br>
+        <button class="secondary" onclick="toggleCredits(true)" style="opacity: 0.6; font-size: 14px;">YAPIMCILAR</button>
+    </div>
+
+    <div id="credits-screen">
+        <button class="close-credits" onclick="toggleCredits(false)">X</button>
+        <div class="credit-name">AntiRollsy</div>
+        <div class="credit-and">&</div>
+        <div class="credit-name">ThankGard</div>
+    </div>
+
+    <div id="garage-menu" class="screen">
+        <h1>GARAJ</h1>
+        <div style="font-size: 18px; margin-bottom: 10px;">BAKİYE: <span class="totalWalletDisplay" style="color:#FFD700">0</span> 💵</div>
+        
+        <div class="garage-tabs">
+            <button class="tab-btn active" onclick="switchTab('items')">EŞYALAR</button>
+            <button class="tab-btn" onclick="switchTab('colors')">RENKLER</button>
+            <button class="tab-btn" onclick="switchTab('wheels')">TEKER</button>
+        </div>
+
+        <div id="items-tab" class="tab-content active">
+            <div class="settings-box">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div><strong style="color: #00d4ff;">NİTRO</strong><br><small>10sn Hızlan!</small></div>
+                    <button id="buyNitroBtn" onclick="buyNitro()" style="width: auto; padding: 10px;">50 💵</button>
+                </div>
+            </div>
+            <div class="settings-box">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div><strong style="color: #ff4d4d;">MIKNATIS</strong><br><small>40sn Çek!</small></div>
+                    <button id="buyMagnetBtn" onclick="buyMagnet()" style="width: auto; padding: 10px;">100 💵</button>
+                </div>
+            </div>
+            <div class="settings-box">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div><strong style="color: #4CAF50;">OTOPİLOT</strong><br><small>25sn Sürüş!</small></div>
+                    <button id="buyAutoBtn" onclick="buyAutopilot()" style="width: auto; padding: 10px;">150 💵</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="colors-tab" class="tab-content">
+            <div class="settings-box"><div style="display: flex; justify-content: space-between; align-items: center;"><div><strong>SİYAH</strong></div><button id="buyColor-black" onclick="buyColor('black', 300)" style="width: auto; padding: 10px;">300 💵</button></div></div>
+            <div class="settings-box"><div style="display: flex; justify-content: space-between; align-items: center;"><div><strong>BEYAZ</strong></div><button id="buyColor-white" onclick="buyColor('white', 300)" style="width: auto; padding: 10px;">300 💵</button></div></div>
+            <div class="settings-box"><div style="display: flex; justify-content: space-between; align-items: center;"><div><strong>MAVİ</strong></div><button id="buyColor-blue" onclick="buyColor('#3498db', 300)" style="width: auto; padding: 10px;">300 💵</button></div></div>
+            <div class="settings-box"><div style="display: flex; justify-content: space-between; align-items: center;"><div><strong>RGB MODE</strong></div><button id="buyColor-rgb" onclick="buyColor('rgb', 1000)" style="width: auto; padding: 10px;">1000 💵</button></div></div>
+        </div>
+
+        <div id="wheels-tab" class="tab-content">
+            <div class="settings-box"><div style="display: flex; justify-content: space-between; align-items: center;"><div><strong style="color: #000; text-shadow: 0 0 5px #fff;">SİYAH TEKER</strong></div><button id="buyWheel-black" onclick="buyWheel('black', 100)" style="width: auto; padding: 10px;">100 💵</button></div></div>
+            <div class="settings-box"><div style="display: flex; justify-content: space-between; align-items: center;"><div><strong style="color: #ff4d4d;">KIRMIZI TEKER</strong></div><button id="buyWheel-red" onclick="buyWheel('red', 100)" style="width: auto; padding: 10px;">100 💵</button></div></div>
+            <div class="settings-box"><div style="display: flex; justify-content: space-between; align-items: center;"><div><strong style="color: #fff;">BEYAZ TEKER</strong></div><button id="buyWheel-white" onclick="buyWheel('white', 100)" style="width: auto; padding: 10px;">100 💵</button></div></div>
+            <div class="settings-box"><div style="display: flex; justify-content: space-between; align-items: center;"><div><strong style="color: #3498db;">MAVİ TEKER</strong></div><button id="buyWheel-blue" onclick="buyWheel('blue', 100)" style="width: auto; padding: 10px;">100 💵</button></div></div>
+            <div class="settings-box"><div style="display: flex; justify-content: space-between; align-items: center;"><div><strong style="color: #f1c40f;">SARI TEKER</strong></div><button id="buyWheel-yellow" onclick="buyWheel('yellow', 100)" style="width: auto; padding: 10px;">100 💵</button></div></div>
+        </div>
+
+        <button class="secondary" onclick="toggleGarage(false)">GERİ DÖN</button>
+    </div>
+
+    <div id="settings-menu" class="screen">
+        <h1>AYARLAR</h1>
+        <div class="settings-box">
+            <label>HIZ: <span id="speedVal" class="stat-val">18</span></label>
+            <input type="range" id="speedSlider" min="10" max="45" value="18" oninput="updateSpeedSetting(this.value)">
+            <br><br>
+            <label>SES: <span id="sfxVal" class="stat-val">50%</span></label>
+            <input type="range" id="sfxSlider" min="0" max="100" value="50" oninput="updateSFXSetting(this.value)">
+        </div>
+        <div class="settings-box">
+            <label>REDEEM KODU:</label>
+            <input type="text" id="redeemInput" placeholder="Kodu Buraya Yaz...">
+            <button onclick="redeemCode()" style="margin-top: 10px; width: 100%; font-size: 14px;">KODU KULLAN</button>
+            <div id="redeemResult" style="font-size: 12px; margin-top: 5px; text-align: center; display: none;"></div>
+        </div>
+        <button onclick="confirmReset()" style="background: #ff4d4d; color: white;">HESABI SIFIRLA</button>
+        <button onclick="toggleSettings(false)">KAYDET</button>
+    </div>
+
+    <div id="ui">
+        <div>PARA: <span id="coinCount" class="stat-val">0</span></div>
+        <div>SÜRE: <span id="timerDisplay" class="stat-val">00:00</span></div>
+    </div>
+
+    <div class="timer-container">
+        <div id="nitro-timer-ui" class="timer-ui">NOS: <span id="nitro-countdown">10.0</span>s</div>
+        <div id="magnet-timer-ui" class="timer-ui">MAG: <span id="magnet-countdown">40.0</span>s</div>
+        <div id="auto-timer-ui" class="timer-ui">OTO: <span id="auto-countdown">25.0</span>s</div>
+    </div>
+
+    <button id="nitro-btn" onclick="activateNitro()">NİTRO</button>
+    <button id="magnet-btn" onclick="activateMagnet()">MIKNATIS</button>
+    <button id="autopilot-btn" onclick="activateAutopilot()">OTOPİLOT</button>
+
+    <div id="game-over" class="screen">
+        <h1 style="color: #ff4d4d;">PERT OLDUN!</h1>
+        <p>BU TUR: <span id="finalScore" class="stat-val">0</span> 💵</p>
+        <div id="survivalBonus" style="color:#4CAF50; font-weight:bold;"></div>
+        <p>SÜRE: <span id="finalTime" class="stat-val">0</span></p>
+        <div style="font-size: 18px;">BAKİYE: <span id="updatedWallet" class="stat-val">0</span> 💵</div>
+        <button onclick="resetGame()">TEKRAR YARIŞ</button> <br>
+        <button class="secondary" onclick="goToLobby()">LOBİYE DÖN</button>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+<script>
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+let engineOsc, engineGain, engineFilter, lowOsc;
+let globalSFXVolume = 0.5;
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+canvas.width = 400;
+canvas.height = window.innerHeight;
+
+const lanes = [65, 200, 335]; 
+let currentLane = 1; 
+let score = 0, totalGold = parseInt(localStorage.getItem('totalGold')) || 0; 
+let baseSpeed = 18, gameSpeed = 15, frameCount = 0;
+let isGameOver = false, isGameStarted = false, startTime = 0, elapsedTime = 0;
+let lastBonusTime = 0; 
+let lastSpeedIncreaseTime = 0; // Hız artışı takibi için
+
+let hasNitro = false, isNitroActive = false, nitroTimer = 0, nitroUsedInThisRound = false;
+let hasMagnet = false, isMagnetActive = false, magnetTimer = 0;
+let hasAutopilot = false, isAutoActive = false, autoTimer = 0, autoCooldown = 0;
+
+let myColors = JSON.parse(localStorage.getItem('myColors')) || ["#e74c3c"];
+let activeColor = localStorage.getItem('activeColor') || "#e74c3c";
+let myWheels = JSON.parse(localStorage.getItem('myWheels')) || ["#111"];
+let activeWheelColor = localStorage.getItem('activeWheelColor') || "#111";
+
+let isExploding = false, explosionParticles = [], autopilotMode = true; 
+const player = { x: lanes[currentLane], y: canvas.height - 130, targetX: lanes[currentLane], angle: 0 };
+let obstacles = [], coins = [];
+
+function switchTab(tab) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById(tab + '-tab').classList.add('active');
+    event.currentTarget.classList.add('active');
+}
+
+function buyColor(colorCode, price) {
+    if (myColors.includes(colorCode)) { activeColor = colorCode; localStorage.setItem('activeColor', activeColor); updateWalletUI(); return; }
+    if (totalGold >= price) { totalGold -= price; myColors.push(colorCode); activeColor = colorCode; localStorage.setItem('totalGold', totalGold); localStorage.setItem('myColors', JSON.stringify(myColors)); localStorage.setItem('activeColor', activeColor); updateWalletUI(); playCoinSound(); }
+}
+
+function buyWheel(colorCode, price) {
+    if (myWheels.includes(colorCode)) { activeWheelColor = colorCode; localStorage.setItem('activeWheelColor', activeWheelColor); updateWalletUI(); return; }
+    if (totalGold >= price) { totalGold -= price; myWheels.push(colorCode); activeWheelColor = colorCode; localStorage.setItem('totalGold', totalGold); localStorage.setItem('myWheels', JSON.stringify(myWheels)); localStorage.setItem('activeWheelColor', activeWheelColor); updateWalletUI(); playCoinSound(); }
+}
+
+function updateWalletUI() {
+    document.querySelectorAll('.totalWalletDisplay').forEach(el => el.innerText = totalGold.toLocaleString());
+    const nitroB = document.getElementById('buyNitroBtn'); if(nitroB) { if(hasNitro) { nitroB.innerText="ALINDI"; nitroB.disabled=true; } else { nitroB.innerText="50 💵"; nitroB.disabled=totalGold<50; } }
+    const magB = document.getElementById('buyMagnetBtn'); if(magB) { if(hasMagnet) { magB.innerText="ALINDI"; magB.disabled=true; } else { magB.innerText="100 💵"; magB.disabled=totalGold<100; } }
+    const autoB = document.getElementById('buyAutoBtn'); if(autoB) { if(hasAutopilot) { autoB.innerText="ALINDI"; autoB.disabled=true; } else { autoB.innerText="150 💵"; autoB.disabled=totalGold<150; } }
+
+    const colors = [{id: 'buyColor-black', code: 'black'}, {id: 'buyColor-white', code: 'white'}, {id: 'buyColor-blue', code: '#3498db'}, {id: 'buyColor-rgb', code: 'rgb'}];
+    colors.forEach(i => { const b = document.getElementById(i.id); if(b) { if(activeColor === i.code) { b.innerText="SEÇİLDİ"; b.style.background="#4CAF50"; b.disabled=true; } else if(myColors.includes(i.code)) { b.innerText="SEÇ"; b.style.background="#FFD700"; b.disabled=false; } } });
+
+    const wheels = [{id: 'buyWheel-black', code: 'black'}, {id: 'buyWheel-red', code: 'red'}, {id: 'buyWheel-white', code: 'white'}, {id: 'buyWheel-blue', code: 'blue'}, {id: 'buyWheel-yellow', code: 'yellow'}];
+    wheels.forEach(i => { const b = document.getElementById(i.id); if(b) { if(activeWheelColor === i.code) { b.innerText="SEÇİLDİ"; b.style.background="#4CAF50"; b.disabled=true; } else if(myWheels.includes(i.code)) { b.innerText="SEÇ"; b.style.background="#FFD700"; b.disabled=false; } } });
+}
+updateWalletUI();
+
+function redeemCode() {
+    const input = document.getElementById('redeemInput'); const res = document.getElementById('redeemResult'); const code = input.value.trim().toUpperCase();
+    let usedCodes = JSON.parse(localStorage.getItem('usedCodes')) || [];
+    if (code === "HIZLANAMK") {
+        if (usedCodes.includes("HIZLANAMK")) { res.innerText = "KULLANILDI!"; res.style.color = "#ff4d4d"; } 
+        else { totalGold += 3000; usedCodes.push("HIZLANAMK"); localStorage.setItem('totalGold', totalGold); localStorage.setItem('usedCodes', JSON.stringify(usedCodes)); updateWalletUI(); playCoinSound(); res.innerText = "3000 💵 KAZANDIN!"; res.style.color = "#4CAF50"; input.value = ""; }
+        res.style.display = "block";
+    }
+}
+
+function toggleCredits(show) { document.getElementById('credits-screen').style.display = show ? "flex" : "none"; }
+function toggleSettings(show) { document.getElementById('start-screen').style.display = show ? "none" : "block"; document.getElementById('settings-menu').style.display = show ? "block" : "none"; }
+function toggleGarage(show) { updateWalletUI(); document.getElementById('start-screen').style.display = show ? "none" : "block"; document.getElementById('garage-menu').style.display = show ? "block" : "none"; }
+
+function buyNitro() { if(totalGold >= 50 && !hasNitro) { totalGold -= 50; hasNitro = true; localStorage.setItem('totalGold', totalGold); updateWalletUI(); playCoinSound(); } }
+function buyMagnet() { if(totalGold >= 100 && !hasMagnet) { totalGold -= 100; hasMagnet = true; localStorage.setItem('totalGold', totalGold); updateWalletUI(); playCoinSound(); } }
+function buyAutopilot() { if(totalGold >= 150 && !hasAutopilot) { totalGold -= 150; hasAutopilot = true; localStorage.setItem('totalGold', totalGold); updateWalletUI(); playCoinSound(); } }
+
+function activateNitro() { if(!hasNitro || isNitroActive || isGameOver) return; isNitroActive = true; hasNitro = false; nitroUsedInThisRound = true; nitroTimer = 600; document.getElementById('nitro-btn').style.display = "none"; document.getElementById('nitro-timer-ui').style.display = "block"; }
+function activateMagnet() { if(!hasMagnet || isMagnetActive || isGameOver) return; isMagnetActive = true; hasMagnet = false; magnetTimer = 2400; document.getElementById('magnet-btn').style.display = "none"; document.getElementById('magnet-timer-ui').style.display = "block"; }
+
+function activateAutopilot() { 
+    if(!hasAutopilot || isAutoActive || autoCooldown > 0 || isGameOver) return; 
+    isAutoActive = true; 
+    autoTimer = 1500; 
+    document.getElementById('autopilot-btn').style.display = "none"; 
+    document.getElementById('auto-timer-ui').style.display = "block"; 
+}
+
+function initEngine() {
+    if(engineOsc) stopEngine(); engineOsc = audioCtx.createOscillator(); engineOsc.type = 'sawtooth'; lowOsc = audioCtx.createOscillator(); lowOsc.type = 'triangle';
+    engineFilter = audioCtx.createBiquadFilter(); engineFilter.type = 'lowpass'; engineFilter.Q.value = 5; engineGain = audioCtx.createGain(); engineGain.gain.setValueAtTime(0, audioCtx.currentTime);
+    engineOsc.connect(engineFilter); lowOsc.connect(engineFilter); engineFilter.connect(engineGain); engineGain.connect(audioCtx.destination); engineOsc.start(); lowOsc.start();
+}
+function stopEngine() { if(engineGain) engineGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05); setTimeout(() => { if(engineOsc) { engineOsc.stop(); engineOsc = null; } if(lowOsc) { lowOsc.stop(); lowOsc = null; }}, 100); }
+
+function playCoinSound() { if (globalSFXVolume <= 0) return; const osc = audioCtx.createOscillator(); const g = audioCtx.createGain(); osc.type = 'sine'; osc.frequency.setValueAtTime(1200, audioCtx.currentTime); g.gain.setValueAtTime(0.2 * globalSFXVolume, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2); osc.connect(g); g.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.2); }
+function playCrashSound() { if (globalSFXVolume <= 0) return; const osc = audioCtx.createOscillator(); const g = audioCtx.createGain(); osc.type = 'sine'; osc.frequency.setValueAtTime(150, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.3); g.gain.setValueAtTime(0.4 * globalSFXVolume, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3); osc.connect(g); g.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.3); }
+
+function updateSpeedSetting(val) { baseSpeed = parseInt(val); document.getElementById('speedVal').innerText = val; }
+function updateSFXSetting(val) { globalSFXVolume = val / 100; document.getElementById('sfxVal').innerText = val + "%"; }
+
+canvas.addEventListener('touchstart', (e) => { if(!isGameStarted || isExploding || isAutoActive) return; let touchX = e.changedTouches[0].clientX; let screenWidth = window.innerWidth; if (touchX < screenWidth / 2 && currentLane > 0) currentLane--; else if (touchX > screenWidth / 2 && currentLane < 2) currentLane++; player.targetX = lanes[currentLane]; });
+
+function startGame() {
+    if (audioCtx.state === 'suspended') audioCtx.resume(); initEngine(); autopilotMode = false; isGameStarted = true; isGameOver = false; isExploding = false; explosionParticles = [];
+    isNitroActive = false; nitroTimer = 0; nitroUsedInThisRound = false; isMagnetActive = false; magnetTimer = 0; isAutoActive = false; autoTimer = 0; autoCooldown = 0;
+    lastBonusTime = 0; lastSpeedIncreaseTime = 0;
+    document.getElementById('start-screen').style.display = "none"; document.getElementById('garage-menu').style.display = "none"; document.getElementById('game-over').style.display = "none"; document.getElementById('ui').style.display = "flex";
+    document.getElementById('nitro-btn').style.display = hasNitro ? "block" : "none"; document.getElementById('magnet-btn').style.display = hasMagnet ? "block" : "none"; document.getElementById('autopilot-btn').style.display = hasAutopilot ? "block" : "none";
+    startTime = Date.now(); score = 0; gameSpeed = baseSpeed; obstacles = []; coins = []; currentLane = 1; player.targetX = lanes[currentLane]; document.getElementById('coinCount').innerText = "0";
+}
+
+function resetGame() { startGame(); }
+function goToLobby() { isGameStarted = false; isGameOver = false; autopilotMode = true; stopEngine(); document.getElementById('game-over').style.display = "none"; document.getElementById('start-screen').style.display = "block"; document.getElementById('ui').style.display = "none"; updateWalletUI(); }
+
+function createExplosion(x, y) {
+    if(isAutoActive) return; isExploding = true; playCrashSound(); stopEngine();
+    for(let i=0; i<30; i++) explosionParticles.push({ x: x, y: y, vx: (Math.random()-0.5)*15, vy: (Math.random()-0.5)*15, life: 1.0, size: 5+Math.random()*10, color: Math.random()>0.5?"#ff4d4d":"#ffa500" });
+    if(autopilotMode) setTimeout(() => { isExploding = false; obstacles = []; coins = []; explosionParticles = []; }, 1000); else setTimeout(endGame, 1000);
+}
+
+function updateAI() {
+    let danger = [0, 0, 0];
+    obstacles.forEach(o => { if(o.y > 0 && o.y < canvas.height - 50) danger[lanes.indexOf(o.x)] += (canvas.height - o.y); });
+    coins.forEach(c => { if(c.y > 0 && c.y < canvas.height) danger[lanes.indexOf(c.x)] -= 500; });
+    let best = currentLane; let minD = danger[currentLane];
+    for(let i=0; i<3; i++) if(danger[i] < minD) { minD = danger[i]; best = i; }
+    if(frameCount % 8 === 0) { currentLane = best; player.targetX = lanes[currentLane]; }
+}
+
+function drawDetailedCar(x, y, color, isPlayer = false, angle = 0) {
+    if(isPlayer && isExploding) return;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+    let finalColor = color === "rgb" && isPlayer ? `hsl(${frameCount % 360}, 100%, 50%)` : color;
+
+    if(isPlayer && isNitroActive) { ctx.fillStyle = "#00d4ff"; for(let i=0; i<3; i++) { let h = 20 + Math.random()*30; ctx.beginPath(); ctx.ellipse(-15+(i*15), 45+h/2, 5, h/2, 0, 0, Math.PI*2); ctx.fill(); } }
+    
+    ctx.fillStyle = isPlayer ? activeWheelColor : "#111";
+    ctx.fillRect(-32, -35, 12, 20); ctx.fillRect(20, -35, 12, 20); 
+    ctx.fillRect(-32, 15, 12, 20); ctx.fillRect(20, 15, 12, 20);  
+
+    ctx.fillStyle = finalColor; ctx.beginPath(); ctx.roundRect(-26, -45, 52, 90, 8); ctx.fill();
+    ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(-20, -25, 40, 18); ctx.fillRect(-20, 20, 40, 12);
+    if(isPlayer) { ctx.fillStyle = "#fff"; ctx.fillRect(-22, -47, 10, 6); ctx.fillRect(12, -47, 10, 6); }
+    ctx.restore();
+}
+
+function update() {
+    if (isGameOver || isExploding) { if(isExploding) explosionParticles.forEach(p => { p.x += p.vx; p.y += p.vy; p.life -= 0.02; }); return; }
+    frameCount++; if(autopilotMode || isAutoActive) updateAI();
+    
+    if (isGameStarted || autopilotMode) {
+        if(isGameStarted) {
+            let currentSeconds = Math.floor((Date.now()-startTime)/1000);
+            document.getElementById('timerDisplay').innerText = currentSeconds + "s";
+            
+            // HER 40 SANİYEDE BİR 500 PARA BONUSU
+            if (currentSeconds > 0 && currentSeconds % 40 === 0 && lastBonusTime !== currentSeconds) {
+                score += 500;
+                lastBonusTime = currentSeconds; 
+                document.getElementById('coinCount').innerText = score;
+                playCoinSound();
+            }
+
+            // HER 5 SANİYEDE BİR HIZLANMA
+            if (currentSeconds > 0 && currentSeconds % 5 === 0 && lastSpeedIncreaseTime !== currentSeconds) {
+                gameSpeed += 2; // Hızı 2 birim artırır
+                lastSpeedIncreaseTime = currentSeconds;
+            }
+        }
+        
+        let speedRef = isNitroActive ? gameSpeed * 1.8 : gameSpeed;
+        
+        if(isNitroActive) { nitroTimer--; document.getElementById('nitro-countdown').innerText = (nitroTimer/60).toFixed(1); if(nitroTimer<=0) { isNitroActive=false; document.getElementById('nitro-timer-ui').style.display="none"; } }
+
+        if(isMagnetActive) { magnetTimer--; document.getElementById('magnet-countdown').innerText = (magnetTimer/60).toFixed(1); if(magnetTimer<=0) { isMagnetActive=false; document.getElementById('magnet-timer-ui').style.display="none"; } }
+        
+        if(isAutoActive) { 
+            autoTimer--; 
+            document.getElementById('auto-countdown').innerText = (autoTimer/60).toFixed(1); 
+            if(autoTimer<=0) { 
+                isAutoActive=false; 
+                autoCooldown=5400; 
+                document.getElementById('auto-timer-ui').style.display="none"; 
+            } 
+        }
+        
+        if(autoCooldown > 0) { 
+            autoCooldown--; 
+            if(autoCooldown<=0 && isGameStarted) { 
+                document.getElementById('autopilot-btn').style.display="block"; 
+                document.getElementById('autopilot-btn').disabled=false; 
+            } 
+        }
+
+        if(engineGain && isGameStarted) {
+            engineGain.gain.setTargetAtTime(0.15 * globalSFXVolume, audioCtx.currentTime, 0.2);
+            let baseFreq = 40 + (speedRef * 2.5) + (isNitroActive ? 40 : 0);
+            engineOsc.frequency.setTargetAtTime(baseFreq, audioCtx.currentTime, 0.1);
+        }
+
+        player.x += (player.targetX - player.x) * 0.15; player.angle = (player.targetX - player.x) * 0.004;
+        let spawn = Math.max(12, Math.floor(60 - speedRef));
+        if (frameCount % spawn === 0) {
+            let l = Math.floor(Math.random()*3);
+            if (Math.random() > 0.25) obstacles.push({ x: lanes[l], y: -100, color: `hsl(${Math.random()*360}, 70%, 50%)` });
+            else coins.push({ x: lanes[l], y: -100 });
+        }
+
+        obstacles.forEach((o, i) => { o.y += speedRef; if (Math.abs(o.x-player.x) < 48 && Math.abs(o.y-player.y) < 85) createExplosion(player.x, player.y); if (o.y > canvas.height + 100) obstacles.splice(i, 1); });
+        coins.forEach((c, i) => {
+            c.y += speedRef;
+            if(isMagnetActive) { let dx=player.x-c.x, dy=player.y-c.y, dist=Math.sqrt(dx*dx+dy*dy); if(dist<300) { c.x+=dx*0.15; c.y+=dy*0.15; } }
+            if (Math.abs(c.x-player.x) < 40 && Math.abs(c.y-player.y) < 60) { if(!autopilotMode) { score+=10; document.getElementById('coinCount').innerText=score; playCoinSound(); } coins.splice(i, 1); }
+            if (c.y > canvas.height + 100) coins.splice(i, 1);
+        });
+    }
+}
+
+function endGame() {
+    isGameOver = true; isNitroActive = isMagnetActive = isAutoActive = false;
+    let sec = Math.floor((Date.now()-startTime)/1000), bonus = Math.floor(sec/20)*5;
+    totalGold += (score + bonus); localStorage.setItem('totalGold', totalGold);
+    document.getElementById('game-over').style.display = "block"; document.getElementById('ui').style.display = "none";
+    document.querySelectorAll('.timer-ui, #nitro-btn, #magnet-btn, #autopilot-btn').forEach(el => el.style.display="none");
+    document.getElementById('finalScore').innerText = score; document.getElementById('survivalBonus').innerText = "SÜRE BONUSU: +" + bonus + " 💵";
+    document.getElementById('finalTime').innerText = sec + "s"; document.getElementById('updatedWallet').innerText = totalGold.toLocaleString();
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    let speedRef = isNitroActive ? gameSpeed * 1.8 : gameSpeed;
+    ctx.strokeStyle = isNitroActive ? "rgba(0, 212, 255, 0.4)" : "rgba(255,255,255,0.3)";
+    ctx.setLineDash([40, 40]); ctx.lineDashOffset = -frameCount * speedRef;
+    ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(133, 0); ctx.lineTo(133, canvas.height); ctx.moveTo(266, 0); ctx.lineTo(266, canvas.height); ctx.stroke();
+    
+    coins.forEach(c => { ctx.fillStyle = "#FFD700"; ctx.beginPath(); ctx.arc(c.x, c.y, 16, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = "#B8860B"; ctx.font = "bold 16px Arial"; ctx.textAlign="center"; ctx.fillText("$", c.x, c.y+6); });
+    obstacles.forEach(o => drawDetailedCar(o.x, o.y, o.color, false, 0));
+    if (isExploding) { explosionParticles.forEach(p => { if (p.life > 0) { ctx.globalAlpha = p.life; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); } }); ctx.globalAlpha = 1.0; }
+    drawDetailedCar(player.x, player.y, activeColor, true, player.angle);
+}
+
+function animate() { update(); draw(); requestAnimationFrame(animate); }
+animate();
+function confirmReset() { if(confirm("Emin misin?")) { localStorage.clear(); location.reload(); } }
+</script>
+</body>
+</html>
